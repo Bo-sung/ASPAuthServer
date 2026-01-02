@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3-Token Auth System Test Client</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 32px;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 14px;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            padding: 20px;
+        }
+
+        .left-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .right-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .section {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 20px;
+            border: 1px solid #e0e0e0;
+        }
+
+        .section h2 {
+            color: #333;
+            font-size: 18px;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #667eea;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            color: #555;
+            font-weight: 500;
+            font-size: 13px;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            width: 100%;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .token-display {
+            background: #2d3748;
+            color: #a0aec0;
+            padding: 15px;
+            border-radius: 5px;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            word-break: break-all;
+            max-height: 150px;
+            overflow-y: auto;
+            margin-top: 10px;
+        }
+
+        .token-display.has-token {
+            color: #68d391;
+        }
+
+        .token-info {
+            background: #edf2f7;
+            padding: 10px;
+            border-radius: 5px;
+            margin-top: 10px;
+            font-size: 12px;
+        }
+
+        .token-info-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 5px 0;
+            border-bottom: 1px solid #cbd5e0;
+        }
+
+        .token-info-item:last-child {
+            border-bottom: none;
+        }
+
+        .token-info-item label {
+            font-weight: 600;
+            color: #4a5568;
+        }
+
+        .token-info-item span {
+            color: #2d3748;
+        }
+
+        .log-container {
+            background: #1a202c;
+            color: #e2e8f0;
+            padding: 15px;
+            border-radius: 5px;
+            height: 400px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+        }
+
+        .log-entry {
+            margin-bottom: 10px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #2d3748;
+        }
+
+        .log-entry:last-child {
+            border-bottom: none;
+        }
+
+        .log-timestamp {
+            color: #718096;
+            font-size: 11px;
+        }
+
+        .log-method {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 3px;
+            font-weight: bold;
+            margin-right: 5px;
+            font-size: 11px;
+        }
+
+        .log-method.POST { background: #48bb78; color: white; }
+        .log-method.GET { background: #4299e1; color: white; }
+        .log-method.DELETE { background: #f56565; color: white; }
+
+        .log-status {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 3px;
+            font-weight: bold;
+            margin-left: 5px;
+            font-size: 11px;
+        }
+
+        .log-status.success { background: #48bb78; color: white; }
+        .log-status.error { background: #f56565; color: white; }
+
+        .log-body {
+            margin-top: 5px;
+            padding: 10px;
+            background: #2d3748;
+            border-radius: 3px;
+            color: #a0aec0;
+            white-space: pre-wrap;
+        }
+
+        .clear-btn {
+            background: #718096;
+            margin-top: 10px;
+            padding: 8px;
+            font-size: 12px;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 600;
+            margin-left: 10px;
+        }
+
+        .status-badge.active {
+            background: #c6f6d5;
+            color: #22543d;
+        }
+
+        .status-badge.expired {
+            background: #fed7d7;
+            color: #742a2a;
+        }
+
+        .token-section-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .copy-btn {
+            background: #4a5568;
+            padding: 5px 10px;
+            font-size: 11px;
+            width: auto;
+            margin-top: 5px;
+        }
+
+        @media (max-width: 1200px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>3-Token Authentication System</h1>
+            <p>Test Client for Login Token, Access Token, and Refresh Token Flow</p>
+        </div>
+
+        <div class="main-content">
+            <div class="left-panel">
+                <!-- Settings -->
+                <div class="section">
+                    <h2>Settings</h2>
+                    <div class="form-group">
+                        <label>API Base URL</label>
+                        <input type="text" id="apiUrl" value="http://localhost:5126">
+                    </div>
+                    <div class="form-group">
+                        <label>Device ID</label>
+                        <input type="text" id="deviceId" value="WebTestClient_001">
+                    </div>
+                </div>
+
+                <!-- Register -->
+                <div class="section">
+                    <h2>1. Register</h2>
+                    <div class="form-group">
+                        <label>Username</label>
+                        <input type="text" id="regUsername" placeholder="testuser">
+                    </div>
+                    <div class="form-group">
+                        <label>Email</label>
+                        <input type="email" id="regEmail" placeholder="test@example.com">
+                    </div>
+                    <div class="form-group">
+                        <label>Password</label>
+                        <input type="password" id="regPassword" placeholder="Password123!">
+                    </div>
+                    <button onclick="register()">Register</button>
+                </div>
+
+                <!-- Login -->
+                <div class="section">
+                    <h2>2. Login (Get Login Token)</h2>
+                    <div class="form-group">
+                        <label>Username</label>
+                        <input type="text" id="loginUsername" placeholder="testuser">
+                    </div>
+                    <div class="form-group">
+                        <label>Password</label>
+                        <input type="password" id="loginPassword" placeholder="Password123!">
+                    </div>
+                    <button onclick="login()">Login</button>
+                </div>
+
+                <!-- Exchange -->
+                <div class="section">
+                    <h2>3. Exchange (Get Access + Refresh Tokens)</h2>
+                    <p style="color: #718096; font-size: 12px; margin-bottom: 10px;">
+                        Login Token을 Access Token과 Refresh Token으로 교환합니다.
+                    </p>
+                    <button onclick="exchange()" id="exchangeBtn" disabled>Exchange Tokens</button>
+                </div>
+
+                <!-- Refresh -->
+                <div class="section">
+                    <h2>4. Refresh (Renew Access Token)</h2>
+                    <p style="color: #718096; font-size: 12px; margin-bottom: 10px;">
+                        Refresh Token을 사용하여 새로운 Access Token을 발급받습니다.
+                    </p>
+                    <button onclick="refresh()" id="refreshBtn" disabled>Refresh Access Token</button>
+                </div>
+
+                <!-- Logout -->
+                <div class="section">
+                    <h2>5. Logout</h2>
+                    <p style="color: #718096; font-size: 12px; margin-bottom: 10px;">
+                        Refresh Token을 무효화하고 로그아웃합니다.
+                    </p>
+                    <button onclick="logout()" id="logoutBtn" disabled>Logout</button>
+                </div>
+            </div>
+
+            <div class="right-panel">
+                <!-- Token Display -->
+                <div class="section">
+                    <h2>Current Tokens</h2>
+
+                    <div class="token-section-header">
+                        <h3 style="font-size: 14px; color: #4a5568; margin: 10px 0 5px 0;">Login Token</h3>
+                        <span class="status-badge" id="loginTokenStatus">None</span>
+                    </div>
+                    <div class="token-display" id="loginTokenDisplay">No token</div>
+                    <button class="copy-btn" onclick="copyToken('loginToken')">Copy</button>
+                    <div class="token-info" id="loginTokenInfo" style="display: none;"></div>
+
+                    <div class="token-section-header" style="margin-top: 20px;">
+                        <h3 style="font-size: 14px; color: #4a5568; margin: 10px 0 5px 0;">Access Token</h3>
+                        <span class="status-badge" id="accessTokenStatus">None</span>
+                    </div>
+                    <div class="token-display" id="accessTokenDisplay">No token</div>
+                    <button class="copy-btn" onclick="copyToken('accessToken')">Copy</button>
+                    <div class="token-info" id="accessTokenInfo" style="display: none;"></div>
+
+                    <div class="token-section-header" style="margin-top: 20px;">
+                        <h3 style="font-size: 14px; color: #4a5568; margin: 10px 0 5px 0;">Refresh Token</h3>
+                        <span class="status-badge" id="refreshTokenStatus">None</span>
+                    </div>
+                    <div class="token-display" id="refreshTokenDisplay">No token</div>
+                    <button class="copy-btn" onclick="copyToken('refreshToken')">Copy</button>
+                    <div class="token-info" id="refreshTokenInfo" style="display: none;"></div>
+                </div>
+
+                <!-- Log -->
+                <div class="section">
+                    <h2>Request/Response Log</h2>
+                    <div class="log-container" id="logContainer"></div>
+                    <button class="clear-btn" onclick="clearLog()">Clear Log</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let tokens = {
+            loginToken: null,
+            accessToken: null,
+            refreshToken: null
+        };
+
+        function log(method, url, status, responseData, isError = false) {
+            const logContainer = document.getElementById('logContainer');
+            const timestamp = new Date().toLocaleTimeString();
+
+            const entry = document.createElement('div');
+            entry.className = 'log-entry';
+
+            const statusClass = isError ? 'error' : 'success';
+            const statusText = isError ? 'ERROR' : status;
+
+            entry.innerHTML = `
+                <div>
+                    <span class="log-timestamp">[${timestamp}]</span>
+                    <span class="log-method ${method}">${method}</span>
+                    <span>${url}</span>
+                    <span class="log-status ${statusClass}">${statusText}</span>
+                </div>
+                <div class="log-body">${JSON.stringify(responseData, null, 2)}</div>
+            `;
+
+            logContainer.insertBefore(entry, logContainer.firstChild);
+        }
+
+        function clearLog() {
+            document.getElementById('logContainer').innerHTML = '';
+        }
+
+        function parseJwt(token) {
+            try {
+                const base64Url = token.split('.')[1];
+                const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+                const jsonPayload = decodeURIComponent(atob(base64).split('').map(function(c) {
+                    return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
+                }).join(''));
+                return JSON.parse(jsonPayload);
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function updateTokenDisplay(tokenType, token) {
+            const displayId = `${tokenType}Display`;
+            const infoId = `${tokenType}Info`;
+            const statusId = `${tokenType}Status`;
+
+            const displayElement = document.getElementById(displayId);
+            const infoElement = document.getElementById(infoId);
+            const statusElement = document.getElementById(statusId);
+
+            if (token) {
+                displayElement.textContent = token;
+                displayElement.classList.add('has-token');
+
+                const payload = parseJwt(token);
+                if (payload) {
+                    const exp = new Date(payload.exp * 1000);
+                    const now = new Date();
+                    const isExpired = exp < now;
+
+                    statusElement.textContent = isExpired ? 'Expired' : 'Active';
+                    statusElement.className = `status-badge ${isExpired ? 'expired' : 'active'}`;
+
+                    let infoHtml = '';
+                    for (const [key, value] of Object.entries(payload)) {
+                        let displayValue = value;
+                        if (key === 'exp' || key === 'iat' || key === 'nbf') {
+                            displayValue = new Date(value * 1000).toLocaleString();
+                        }
+                        infoHtml += `
+                            <div class="token-info-item">
+                                <label>${key}:</label>
+                                <span>${displayValue}</span>
+                            </div>
+                        `;
+                    }
+                    infoElement.innerHTML = infoHtml;
+                    infoElement.style.display = 'block';
+                } else {
+                    infoElement.style.display = 'none';
+                    statusElement.textContent = 'Invalid';
+                    statusElement.className = 'status-badge expired';
+                }
+            } else {
+                displayElement.textContent = 'No token';
+                displayElement.classList.remove('has-token');
+                infoElement.style.display = 'none';
+                statusElement.textContent = 'None';
+                statusElement.className = 'status-badge';
+            }
+
+            updateButtonStates();
+        }
+
+        function updateButtonStates() {
+            document.getElementById('exchangeBtn').disabled = !tokens.loginToken;
+            document.getElementById('refreshBtn').disabled = !tokens.refreshToken;
+            document.getElementById('logoutBtn').disabled = !tokens.accessToken;
+        }
+
+        function copyToken(tokenType) {
+            const token = tokens[tokenType];
+            if (token) {
+                navigator.clipboard.writeText(token).then(() => {
+                    alert('Token copied to clipboard!');
+                });
+            }
+        }
+
+        async function register() {
+            const apiUrl = document.getElementById('apiUrl').value;
+            const username = document.getElementById('regUsername').value;
+            const email = document.getElementById('regEmail').value;
+            const password = document.getElementById('regPassword').value;
+
+            const url = `${apiUrl}/api/auth/register`;
+
+            try {
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, email, password })
+                });
+
+                const data = await response.json();
+                log('POST', url, response.status, data, !response.ok);
+
+                if (response.ok) {
+                    alert('Registration successful!');
+                    document.getElementById('loginUsername').value = username;
+                    document.getElementById('loginPassword').value = password;
+                }
+            } catch (error) {
+                log('POST', url, 'ERROR', { error: error.message }, true);
+            }
+        }
+
+        async function login() {
+            const apiUrl = document.getElementById('apiUrl').value;
+            const username = document.getElementById('loginUsername').value;
+            const password = document.getElementById('loginPassword').value;
+            const deviceId = document.getElementById('deviceId').value;
+
+            const url = `${apiUrl}/api/auth/login`;
+
+            try {
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password, deviceId })
+                });
+
+                const data = await response.json();
+                log('POST', url, response.status, data, !response.ok);
+
+                if (response.ok && data.loginToken) {
+                    tokens.loginToken = data.loginToken;
+                    updateTokenDisplay('loginToken', tokens.loginToken);
+                    alert('Login successful! Now exchange the Login Token.');
+                }
+            } catch (error) {
+                log('POST', url, 'ERROR', { error: error.message }, true);
+            }
+        }
+
+        async function exchange() {
+            const apiUrl = document.getElementById('apiUrl').value;
+            const url = `${apiUrl}/api/auth/exchange`;
+
+            try {
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${tokens.loginToken}`
+                    }
+                });
+
+                const data = await response.json();
+                log('POST', url, response.status, data, !response.ok);
+
+                if (response.ok && data.accessToken && data.refreshToken) {
+                    tokens.accessToken = data.accessToken;
+                    tokens.refreshToken = data.refreshToken;
+                    tokens.loginToken = null;
+
+                    updateTokenDisplay('loginToken', null);
+                    updateTokenDisplay('accessToken', tokens.accessToken);
+                    updateTokenDisplay('refreshToken', tokens.refreshToken);
+
+                    alert('Exchange successful! You now have Access and Refresh tokens.');
+                }
+            } catch (error) {
+                log('POST', url, 'ERROR', { error: error.message }, true);
+            }
+        }
+
+        async function refresh() {
+            const apiUrl = document.getElementById('apiUrl').value;
+            const url = `${apiUrl}/api/auth/refresh`;
+
+            try {
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${tokens.refreshToken}`
+                    }
+                });
+
+                const data = await response.json();
+                log('POST', url, response.status, data, !response.ok);
+
+                if (response.ok && data.accessToken) {
+                    tokens.accessToken = data.accessToken;
+                    updateTokenDisplay('accessToken', tokens.accessToken);
+                    alert('Access token refreshed successfully!');
+                }
+            } catch (error) {
+                log('POST', url, 'ERROR', { error: error.message }, true);
+            }
+        }
+
+        async function logout() {
+            const apiUrl = document.getElementById('apiUrl').value;
+            const url = `${apiUrl}/api/auth/logout`;
+
+            try {
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${tokens.accessToken}`
+                    }
+                });
+
+                const data = response.ok ? await response.json() : { error: 'Logout failed' };
+                log('POST', url, response.status, data, !response.ok);
+
+                if (response.ok) {
+                    tokens.loginToken = null;
+                    tokens.accessToken = null;
+                    tokens.refreshToken = null;
+
+                    updateTokenDisplay('loginToken', null);
+                    updateTokenDisplay('accessToken', null);
+                    updateTokenDisplay('refreshToken', null);
+
+                    alert('Logged out successfully!');
+                }
+            } catch (error) {
+                log('POST', url, 'ERROR', { error: error.message }, true);
+            }
+        }
+
+        updateButtonStates();
+    </script>
+</body>
+</html>
